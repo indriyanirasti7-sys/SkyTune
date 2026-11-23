@@ -2,10 +2,23 @@ package com.rasti.skytune.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
+// Light Theme Colors (Warm Cream)
+val CreamBackground = Color(0xFFFFF4E3)
+val CardSurfaceLight = Color(0xFFFFFAF2)
+val InkText = Color(0xFF17141F) // Neutral (Teks Utama)
 
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+// Dark Theme Colors
+val DarkBackground = Color(0xFF17141F)
+val CardSurfaceDark = Color(0xFF231F2E)
+val CreamText = Color(0xFFFFF4E3)
+
+// Colors from Design System
+val PrimaryCoral = Color(0xFFFF6B5E)
+val SecondaryBlue = Color(0xFF3D4FD6)
+val TertiaryYellow = Color(0xFFFFE45C)
+val NeutralDark = Color(0xFF17141F)
+
+// Warna tambahan untuk variasi kartu
+val Peach = Color(0xFFF8A66B)
+val Mint = Color(0xFF9FE3C8)
+val Lavender = Color(0xFFB9A6F0)
