@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
+import com.rasti.skytune.ui.components.PixelAvatar
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -398,7 +399,7 @@ private fun IncomingRequestCard(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            FriendPxAvatar(seed = request.user.avatarSeed, avatarSize = 48.dp)
+            PixelAvatar( seed = request.user.avatarSeed, avatarSize = 48.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
@@ -438,7 +439,7 @@ private fun FriendCard(item: FriendItem, onClick: () -> Unit) {
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            FriendPxAvatar(seed = item.friend.avatarSeed, avatarSize = 52.dp)
+            PixelAvatar(seed = item.friend.avatarSeed, avatarSize = 52.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
@@ -479,7 +480,7 @@ private fun OutgoingRequestCard(request: FriendRequest, onCancel: () -> Unit) {
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            FriendPxAvatar(seed = request.user.avatarSeed, avatarSize = 42.dp)
+            PixelAvatar(seed = request.user.avatarSeed, avatarSize = 42.dp)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(
@@ -537,7 +538,7 @@ private fun FriendDetailDialog(
             contentPadding = PaddingValues(16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                FriendPxAvatar(seed = detail.friend.avatarSeed, avatarSize = 60.dp)
+                PixelAvatar(seed = detail.friend.avatarSeed, avatarSize = 60.dp)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -1053,31 +1054,6 @@ private val FriendAvatarPalette = listOf(
     PixelColors.Mint,
     PixelColors.Lavender,
 )
-
-@Composable
-private fun FriendPxAvatar(seed: Int, avatarSize: Dp) {
-    val p = LocalFriendPal.current
-    val shape = remember { FriendSteppedShape(2.dp) }
-    val bg = FriendAvatarPalette[safeMod(seed, FriendAvatarPalette.size)]
-    val fg = if (bg == PixelColors.Blue) PixelColors.Cream else PixelColors.Ink
-    val pattern = remember(seed) { friendAvatarPattern(seed) }
-
-    Box(
-        modifier = Modifier
-            .padding(end = 2.dp, bottom = 2.dp)
-            .size(avatarSize - 2.dp)
-            .friendPixelShadow(p.shadow, shape, 2.dp)
-            .background(bg, shape)
-            .border(2.dp, p.outline, shape)
-            .padding(5.dp),
-    ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val cell = floor(minOf(size.width, size.height) / 8f).coerceAtLeast(1f)
-            val origin = Offset((size.width - cell * 8) / 2f, (size.height - cell * 8) / 2f)
-            drawFriendGrid(pattern, origin, cell) { ch -> if (ch == 'X') fg else null }
-        }
-    }
-}
 
 @Composable
 private fun FriendCoverBlock(seed: Int, blockSize: Dp) {

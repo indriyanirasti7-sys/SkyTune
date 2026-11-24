@@ -1,7 +1,7 @@
 package com.rasti.skytune.di
 
 import com.rasti.skytune.BuildConfig
-import com.rasti.skytune.data.remote.ItunesApi
+import com.rasti.skytune.data.remote.AudiusApi
 import com.rasti.skytune.data.repository.MusicRepository
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
@@ -22,13 +22,16 @@ class AppContainer {
         })
         .build()
 
+    // 1. Ubah Base URL ke Audius Discovery Provider
     private val retrofit = Retrofit.Builder()
-        .baseUrl("https://itunes.apple.com/")
+        .baseUrl("https://discoveryprovider.audius.co/") // <-- AUDIUS API
         .client(okHttpClient)
         .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
         .build()
 
-    private val itunesApi: ItunesApi = retrofit.create(ItunesApi::class.java)
+    // 2. Ubah Interface API
+    private val audiusApi: AudiusApi = retrofit.create(AudiusApi::class.java)
 
-    val musicRepository: MusicRepository = MusicRepository(itunesApi)
+    // 3. Masukkan ke Repository
+    val musicRepository: MusicRepository = MusicRepository(audiusApi)
 }

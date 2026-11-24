@@ -16,6 +16,8 @@ interface FriendRepository {
     val friends: StateFlow<List<Friend>>
     val incomingRequests: StateFlow<List<FriendRequest>>
     val outgoingRequests: StateFlow<List<FriendRequest>>
+    val sentSongsCount: Int
+    val receivedSongsCount: Int
 
     /** Kirim undangan lewat username (boleh diawali @) atau kode undangan. */
     suspend fun sendRequest(input: String): Result<Friend>
@@ -45,6 +47,8 @@ class InMemoryFriendRepository : FriendRepository {
 
     override val myUsername: String = "kamu"
     override val myInviteCode: String = "SKY-ME01"
+    override val sentSongsCount: Int = 14
+    override val receivedSongsCount: Int = 21
 
     private val budi = Friend("u1", "budi.s", "Budi Santoso", 11)
     private val sari = Friend("u2", "sarii", "Sari Wulandari", 22)
@@ -158,7 +162,6 @@ class InMemoryFriendRepository : FriendRepository {
     }
 
     companion object {
-        /** Satu instance dipakai bersama. Nanti pindahkan ke AppContainer. */
         val shared: InMemoryFriendRepository by lazy { InMemoryFriendRepository() }
     }
 }
