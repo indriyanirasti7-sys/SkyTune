@@ -1,145 +1,288 @@
 package com.rasti.skytune.ui.screens.login
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.rasti.skytune.ui.components.MascotWithHeadphone // <-- Import maskot baru
+import com.rasti.skytune.ui.components.LocalPixelPalette
 import com.rasti.skytune.ui.components.PixelButton
 import com.rasti.skytune.ui.components.PixelCard
-import com.rasti.skytune.ui.components.PixelTextField
-import com.rasti.skytune.ui.theme.*
+import com.rasti.skytune.ui.components.PixelColors
+import com.rasti.skytune.ui.components.PixelMascotCat
+import com.rasti.skytune.ui.components.PixelTag
+import com.rasti.skytune.ui.components.PixelThemeProvider
+import com.rasti.skytune.ui.components.PixelType
+import com.rasti.skytune.ui.components.SteppedShape
+import com.rasti.skytune.ui.components.pixelShadow
 
 @Composable
 fun LoginScreen(
     onLoginSuccess: () -> Unit = {},
-    onNavigateToRegister: () -> Unit = {}
+    onNavigateToRegister: () -> Unit = {},
+    darkTheme: Boolean = isSystemInDarkTheme(),
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(CreamBackground)
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Spacer(modifier = Modifier.height(32.dp))
+    val focusManager = LocalFocusManager.current
 
-        // --- MASKOT SECTION (Sudah diganti ke yang baru) ---
-        MascotWithHeadphone(modifier = Modifier.fillMaxWidth())
+    fun submitLogin() {
+        val cleanEmail = email.trim()
+        if (cleanEmail.isEmpty() || password.length < 8) {
+            errorMessage = "Email tidak boleh kosong & password min. 8 karakter"
+            return
+        }
+        errorMessage = null
+        isLoading = true
+        focusManager.clearFocus()
+        onLoginSuccess()
+    }
 
-        // Judul Aplikasi
-        Text(
-            text = "SkyTune",
-            fontSize = 48.sp,
-            fontWeight = FontWeight.Black,
-            color = InkText
-        )
-        Text(
-            text = "Kirim lagu, muncul di layar temanmu",
-            fontSize = 14.sp,
-            color = InkText.copy(alpha = 0.7f),
-            modifier = Modifier.padding(top = 8.dp, bottom = 32.dp)
-        )
+    PixelThemeProvider(darkTheme = darkTheme) {
+        val p = LocalPixelPalette.current
 
-        // Kartu Form Login
-        PixelCard(
-            backgroundColor = Color.White,
-            modifier = Modifier.fillMaxWidth()
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(p.bg)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
         ) {
-            Text(
-                text = "Masuk ke Akun",
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                color = InkText,
-                modifier = Modifier.padding(bottom = 16.dp)
-            )
+            PixelMascotCat(cell = 4.dp)
 
-            // Input Email
-            PixelTextField(
-                value = email,
-                onValueChange = { email = it },
-                placeholder = "Email",
-                modifier = Modifier.fillMaxWidth()
-            )
+            Spacer(modifier = Modifier.height(14.dp))
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Input Password
-            PixelTextField(
-                value = password,
-                onValueChange = { password = it },
-                placeholder = "Password (min. 8 karakter)",
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            if (errorMessage != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 Text(
-                    text = errorMessage!!,
-                    color = MaterialTheme.colorScheme.error,
-                    fontSize = 12.sp,
-                    modifier = Modifier.padding(top = 8.dp)
+                    text = "SKYTUNE",
+                    style = PixelType.headL,
+                    color = p.ink,
                 )
+                PixelTag(
+                    text = "LOGIN",
+                    color = PixelColors.Yellow,
+                    contentColor = PixelColors.Ink,
+                    rotation = -3f,
+                )
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Text(
+                text = "Kirim lagu, muncul di layar temanmu",
+                style = PixelType.bodySm,
+                color = p.muted,
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            PixelCard(
+                color = p.card,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = "Masuk ke Akun",
+                    style = PixelType.head,
+                    color = p.ink,
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                LoginFieldBox(
+                    value = email,
+                    onValueChange = {
+                        email = it
+                        if (errorMessage != null) errorMessage = null
+                    },
+                    placeholder = "Email",
+                    imeAction = ImeAction.Next,
+                    keyboardType = KeyboardType.Email,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                LoginFieldBox(
+                    value = password,
+                    onValueChange = {
+                        password = it
+                        if (errorMessage != null) errorMessage = null
+                    },
+                    placeholder = "Password (min. 8 karakter)",
+                    isPassword = true,
+                    imeAction = ImeAction.Done,
+                    keyboardType = KeyboardType.Password,
+                    onImeAction = { submitLogin() },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                if (errorMessage != null) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(PixelColors.PeachSoft)
+                            .border(2.dp, p.outline)
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                    ) {
+                        Text(
+                            text = errorMessage!!,
+                            style = PixelType.bodySm,
+                            color = PixelColors.PeachInk,
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                PixelButton(
+                    onClick = { submitLogin() },
+                    color = PixelColors.Peach,
+                    enabled = !isLoading,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = if (isLoading) "MEMUAT..." else "MASUK",
+                        style = PixelType.label,
+                        color = PixelColors.Ink,
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                PixelButton(
+                    onClick = {
+                        if (!isLoading) {
+                            errorMessage = null
+                            isLoading = true
+                            onLoginSuccess()
+                        }
+                    },
+                    color = p.cardAlt,
+                    enabled = !isLoading,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = "MASUK DENGAN GOOGLE",
+                        style = PixelType.label,
+                        color = p.ink,
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Tombol Masuk
-            PixelButton(
-                text = if (isLoading) "Memuat..." else "Masuk",
-                backgroundColor = Peach,
-                textColor = InkText,
-                onClick = {
-                    if (email.isEmpty() || password.length < 8) {
-                        errorMessage = "Email tidak boleh kosong & password min. 8 karakter"
-                    } else {
-                        errorMessage = null
-                        isLoading = true
-                        onLoginSuccess()
-                    }
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Tombol Google
-            PixelButton(
-                text = "Masuk dengan Google",
-                backgroundColor = Color.White,
-                textColor = InkText,
-                onClick = { onLoginSuccess() },
-                modifier = Modifier.fillMaxWidth()
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                Text(
+                    text = "Belum punya akun? ",
+                    style = PixelType.bodySm,
+                    color = p.muted,
+                )
+                Text(
+                    text = "Buat akun",
+                    style = PixelType.bodySm.copy(fontWeight = FontWeight.Bold),
+                    color = if (p.dark) PixelColors.Yellow else PixelColors.Blue,
+                    textDecoration = TextDecoration.Underline,
+                    modifier = Modifier.clickable(onClick = onNavigateToRegister),
+                )
+            }
         }
+    }
+}
 
-        Spacer(modifier = Modifier.height(32.dp))
+@Composable
+private fun LoginFieldBox(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    isPassword: Boolean = false,
+    imeAction: ImeAction = ImeAction.Default,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    onImeAction: () -> Unit = {},
+) {
+    val p = LocalPixelPalette.current
+    val shape = remember { SteppedShape(3.dp) }
 
-        // Link ke Daftar
-        Row {
-            Text(text = "Belum punya akun? ", color = InkText)
+    Box(
+        modifier = modifier
+            .padding(end = 2.dp, bottom = 2.dp)
+            .pixelShadow(p.shadow, shape, 2.dp)
+            .background(p.cardAlt, shape)
+            .border(2.dp, p.outline, shape)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 12.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        if (value.isEmpty()) {
             Text(
-                text = "Buat akun",
-                color = SecondaryBlue,
-                fontWeight = FontWeight.Bold,
-                textDecoration = TextDecoration.Underline,
-                modifier = Modifier.clickable { onNavigateToRegister() }
+                text = placeholder,
+                style = PixelType.bodySm,
+                color = p.muted,
             )
         }
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            visualTransformation = if (isPassword) {
+                PasswordVisualTransformation()
+            } else {
+                VisualTransformation.None
+            },
+            keyboardOptions = KeyboardOptions(
+                keyboardType = keyboardType,
+                imeAction = imeAction,
+            ),
+            keyboardActions = KeyboardActions(
+                onNext = { onImeAction() },
+                onDone = { onImeAction() },
+            ),
+            textStyle = PixelType.body.copy(color = p.ink),
+            cursorBrush = SolidColor(p.ink),
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
