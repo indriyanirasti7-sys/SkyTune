@@ -1,15 +1,15 @@
 package com.rasti.skytune.data.repository
 
 import com.rasti.skytune.data.model.Song
-import com.rasti.skytune.data.remote.ItunesApi
-import com.rasti.skytune.data.remote.ItunesSongDto
+import com.rasti.skytune.data.remote.AudiusApi
+import com.rasti.skytune.data.remote.AudiusTrackDto
 
-class MusicRepository(private val api: ItunesApi) {
+class MusicRepository(private val api: AudiusApi) {
 
     suspend fun searchSongs(query: String): Result<List<Song>> {
         return try {
-            val response = api.searchSongs(term = query)
-            val songs = response.results.map { it.toSong() }
+            val response = api.searchSongs(query = query)
+            val songs = response.data?.map { it.toSong() } ?: emptyList()
             Result.success(songs)
         } catch (e: Exception) {
             Result.failure(e)
@@ -17,18 +17,22 @@ class MusicRepository(private val api: ItunesApi) {
     }
 }
 
-// Fungsi pembantu untuk mengubah data iTunes ke Model Aplikasi kita
-fun ItunesSongDto.toSong(): Song {
-    // Ganti resolusi gambar 100x100 menjadi 600x600
-    val highResCover = artworkUrl100?.replace("100x100", "600x600") ?: ""
+// Mapper dari Audius DTO ke Model Song Aplikasi kita
+fun AudiusTrackDto.toSong(): Song {
+    // Ambil gambar resolusi tinggi (480x480), jika tidak ada pakai 150x150
+    val coverUrl = artwork?.cover480 ?: artwork?.cover150 ?: ""
+
+    // URL Streaming Audio (ExoPlayer akan otomatis memutar ini)
+    val streamUrl = stream?.url?.takeIf { it.isNotBlank() }
+        ?: "https://api.audius.co/v1/tracks/$id/stream?app_name=SkyTune"
 
     return Song(
-        id = trackId.toString(),
-        title = trackName ?: "Unknown Title",
-        artist = artistName ?: "Unknown Artist",
-        album = collectionName ?: "Unknown Album",
-        coverUrl = highResCover,
-        previewUrl = previewUrl,
-        trackUrl = trackViewUrl
+        id = id,
+        title = title,
+        artist = user?.name ?: "Unknown Artist",
+        album = "Audius Single", // Audius tidak selalu punya nama album
+        coverUrl = coverUrl,
+        previewUrl = streamUrl, // Kita masukkan URL streaming ke previewUrl
+        trackUrl = "https://audius.co/track/$id" // Link web Audius
     )
 }

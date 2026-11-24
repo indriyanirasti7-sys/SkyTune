@@ -25,25 +25,32 @@ class SearchViewModel(private val repository: MusicRepository) : ViewModel() {
     private var searchJob: Job? = null
 
     fun searchSongs(query: String) {
+        // Jika kotak pencarian kosong, kembalikan ke Idle
         if (query.isBlank()) {
+            searchJob?.cancel()
             _uiState.value = SearchUiState.Idle
             return
         }
 
-        // Debounce 400ms (sesuai instruksi)
+        // Batalkan pencarian sebelumnya jika pengguna mengetik lagi
         searchJob?.cancel()
+
         searchJob = viewModelScope.launch {
+            // Debounce 400ms
             delay(400)
+
             _uiState.value = SearchUiState.Loading
+
             val result = repository.searchSongs(query)
+
             result.onSuccess { songs ->
-                if (songs.isEmpty()) {
-                    _uiState.value = SearchUiState.Error("Lagu tidak ditemukan.")
-                } else {
-                    _uiState.value = SearchUiState.Success(songs)
-                }
-            }.onFailure {
-                _uiState.value = SearchUiState.Error("Gagal memuat data. Periksa koneksi internet.")
+                // PERBAIKAN: Jika kosong, tetap kirim Success (list kosong),
+                // jangan kirim Error.
+                _uiState.value = SearchUiState.Success(songs)
+            }.onFailure { exception ->
+                _uiState.value = SearchUiState.Error(
+                    exception.localizedMessage ?: "Gagal memuat data. Periksa koneksi internet."
+                )
             }
         }
     }
