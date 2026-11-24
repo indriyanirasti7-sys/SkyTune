@@ -67,6 +67,8 @@ dependencies {
     implementation(libs.datastore.preferences)
     implementation(libs.core.splashscreen)
 
+    implementation(libs.androidx.compose.material.icons.extended)
+
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)

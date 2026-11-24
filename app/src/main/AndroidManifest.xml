@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Izin Internet untuk API -->
     <uses-permission android:name="android.permission.INTERNET" />
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -10,7 +13,10 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.SkyTune">
+        android:theme="@style/Theme.SkyTune"
+        android:usesCleartextTraffic="true">
+
+        <!-- Main Activity (Layar Utama Aplikasi) -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -19,10 +25,23 @@
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Widget Receiver (INI YANG BARU DITAMBAHKAN) -->
+        <receiver
+            android:name=".widget.SongWidgetReceiver"
+            android:exported="true"
+            android:label="SkyTune Widget">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/song_widget_info" />
+        </receiver>
+
     </application>
 
 </manifest>
