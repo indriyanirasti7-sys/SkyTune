@@ -45,6 +45,18 @@ Setiap fitur utama pada **SkyTune** dirancang untuk mendukung alur autentikasi, 
 | **Mode *Light* & *Dark*** | Mendukung tampilan mode terang (*Light Mode*) dan mode gelap (*Dark Mode*) pada antarmuka aplikasi. |
 | **Widget & Notifikasi** | Menyediakan *Glance AppWidget* di layar beranda serta dukungan notifikasi dan analitik aplikasi. |
 
+<img src="docs/SkyTune_Banner.png" alt="SkyTune banner" width="100%"/>
+
+## 📱 Tampilan Aplikasi
+
+| Layar | Fungsi |
+|---|---|
+| 🔍 **Cari** | Cari lagu lewat judul, artis, atau mood |
+| ▶️ **Pemutar** | Dengar preview 30 detik sebelum mengirim |
+| 📬 **Kotak Masuk** | Lagu yang dikirim teman dekat |
+| 👥 **Teman** | Tambah teman, terima atau tolak undangan |
+| 🙋 **Profil** | Statistik, kode undangan, bahasa, dan mode gelap |
+
 ## 🛠️ Teknologi
 
 <div align="justify">
