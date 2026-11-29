@@ -1,38 +1,39 @@
 package com.rasti.skytune.data.repository
 
 import com.rasti.skytune.data.model.Song
-import com.rasti.skytune.data.remote.AudiusApi
-import com.rasti.skytune.data.remote.AudiusTrackDto
+import com.rasti.skytune.data.remote.ItunesApi
+import com.rasti.skytune.data.remote.ItunesTrackDto
 
-class MusicRepository(private val api: AudiusApi) {
+class MusicRepository(private val api: ItunesApi) {
 
     suspend fun searchSongs(query: String): Result<List<Song>> {
+        if (query.isBlank()) return Result.success(emptyList())
         return try {
-            val response = api.searchSongs(query = query)
-            val songs = response.data?.map { it.toSong() } ?: emptyList()
+            val response = api.searchSongs(term = query)
+            val songs = response.results.map { it.toSong() }
             Result.success(songs)
         } catch (e: Exception) {
             Result.failure(e)
         }
     }
+
+    companion object {
+        /** Singleton set by AppContainer so HomeViewModel can access it without DI framework. */
+        lateinit var shared: MusicRepository
+    }
 }
 
-// Mapper dari Audius DTO ke Model Song Aplikasi kita
-fun AudiusTrackDto.toSong(): Song {
-    // Ambil gambar resolusi tinggi (480x480), jika tidak ada pakai 150x150
-    val coverUrl = artwork?.cover480 ?: artwork?.cover150 ?: ""
-
-    // URL Streaming Audio (ExoPlayer akan otomatis memutar ini)
-    val streamUrl = stream?.url?.takeIf { it.isNotBlank() }
-        ?: "https://api.audius.co/v1/tracks/$id/stream?app_name=SkyTune"
+fun ItunesTrackDto.toSong(): Song {
+    // iTunes mengembalikan artwork 100x100; ganti ke 600x600 untuk kualitas lebih baik
+    val coverUrl = artworkUrl100?.replace("100x100", "600x600") ?: ""
 
     return Song(
-        id = id,
-        title = title,
-        artist = user?.name ?: "Unknown Artist",
-        album = "Audius Single", // Audius tidak selalu punya nama album
+        id = trackId.toString(),
+        title = trackName,
+        artist = artistName,
+        album = collectionName ?: "Single",
         coverUrl = coverUrl,
-        previewUrl = streamUrl, // Kita masukkan URL streaming ke previewUrl
-        trackUrl = "https://audius.co/track/$id" // Link web Audius
+        previewUrl = previewUrl,
+        trackUrl = trackViewUrl
     )
 }

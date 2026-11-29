@@ -30,6 +30,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import androidx.compose.ui.res.stringResource
+import com.rasti.skytune.R
 import com.rasti.skytune.ui.theme.*
 
 /* ============================================================
@@ -98,7 +100,7 @@ fun CoveTopBar(
                     .padding(horizontal = 6.dp, vertical = 2.dp)
             ) {
                 Text(
-                    text = "CARI",
+                    text = stringResource(R.string.tag_search),
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.5.sp
@@ -119,7 +121,7 @@ fun CoveTopBar(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Notifications,
-                        contentDescription = "Notifikasi",
+                        contentDescription = stringResource(R.string.notification_title),
                         tint = InkText
                     )
                 }
@@ -186,7 +188,7 @@ fun SearchBar(
                 decorationBox = { innerTextField ->
                     if (query.isEmpty()) {
                         Text(
-                            text = "Ketik judul lagu atau artis...",
+                            text = stringResource(R.string.search_hint),
                             style = MaterialTheme.typography.bodyMedium,
                             color = OnSurfaceVariant
                         )
@@ -208,7 +210,7 @@ fun SearchBar(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "Bersihkan",
+                        contentDescription = stringResource(R.string.desc_clear),
                         tint = InkText,
                         modifier = Modifier.size(16.dp)
                     )
@@ -242,7 +244,7 @@ fun RecentSearchSection(
                 )
                 Spacer(Modifier.width(4.dp))
                 Text(
-                    text = "TERAKHIR DICARI",
+                    text = stringResource(R.string.recent_searched),
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.8.sp
@@ -251,7 +253,7 @@ fun RecentSearchSection(
                 )
             }
             Text(
-                text = "Hapus Semua",
+                text = stringResource(R.string.clear_all),
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                 color = PrimaryCoral,
                 modifier = Modifier.clickable { onClearAll() }
@@ -301,7 +303,8 @@ fun RecentSearchSection(
    ============================================================ */
 data class MoodItem(
     val emoji: String,
-    val label: String,
+    @androidx.annotation.StringRes val labelRes: Int,
+    val query: String,
     val background: Color,
     val textColor: Color = InkText,
     val rotation: Float
@@ -312,11 +315,11 @@ fun MoodSection(
     onMoodSelected: (String) -> Unit
 ) {
     val moods = listOf(
-        MoodItem("🌧️", "Galau", MoodGalau, Color(0xFF000B62), -2f),
-        MoodItem("⚡", "Semangat", MoodSemangat, InkText, 2.5f),
-        MoodItem("💌", "Kangen", MoodKangen, InkText, -3f),
-        MoodItem("☕", "Santai", MoodSantai, Color(0xFF0E3B23), 1.5f),
-        MoodItem("📼", "Nostalgia", MoodNostalgia, Color(0xFF410002), -2f)
+        MoodItem("🌧️", R.string.mood_galau, "Galau", MoodGalau, Color(0xFF000B62), -2f),
+        MoodItem("⚡", R.string.mood_semangat, "Semangat", MoodSemangat, InkText, 2.5f),
+        MoodItem("💌", R.string.mood_kangen, "Kangen", MoodKangen, InkText, -3f),
+        MoodItem("☕", R.string.mood_santai, "Santai", MoodSantai, Color(0xFF0E3B23), 1.5f),
+        MoodItem("📼", R.string.mood_nostalgia, "Nostalgia", MoodNostalgia, Color(0xFF410002), -2f)
     )
 
     Column {
@@ -334,7 +337,7 @@ fun MoodSection(
                 )
                 Spacer(Modifier.width(4.dp))
                 Text(
-                    text = "PILIH MOOD SIRKEL",
+                    text = stringResource(R.string.select_circle_mood),
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.8.sp
@@ -351,7 +354,7 @@ fun MoodSection(
                     .padding(horizontal = 6.dp, vertical = 2.dp)
             ) {
                 Text(
-                    text = "5 MOOD",
+                    text = stringResource(R.string.mood_count_format, moods.size),
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                     color = InkText
                 )
@@ -365,13 +368,14 @@ fun MoodSection(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             moods.forEach { mood ->
+                val displayLabel = stringResource(mood.labelRes)
                 MoodChip(
                     emoji = mood.emoji,
-                    label = mood.label,
+                    label = displayLabel,
                     background = mood.background,
                     textColor = mood.textColor,
                     rotation = mood.rotation,
-                    onClick = { onMoodSelected(mood.label) }
+                    onClick = { onMoodSelected(displayLabel) }
                 )
             }
         }
@@ -647,7 +651,7 @@ fun ResultsSection(
                 )
                 Spacer(Modifier.width(4.dp))
                 Text(
-                    text = "HASIL TERATAS",
+                    text = stringResource(R.string.top_results),
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.8.sp
@@ -656,7 +660,7 @@ fun ResultsSection(
                 )
             }
             Text(
-                text = "${songs.size} DITEMUKAN",
+                text = stringResource(R.string.songs_found_count, songs.size),
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                 color = PrimaryCoral
             )
@@ -712,12 +716,12 @@ fun TipBanner(
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Tip Dengerin Bareng",
+                    text = stringResource(R.string.tip_listen_together),
                     style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
                     color = InkText
                 )
                 Text(
-                    text = "Kamu bisa potong 30 detik bagian reff paling berkesan sebelum dikirim ke sirkel!",
+                    text = stringResource(R.string.tip_listen_together_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = InkText.copy(alpha = 0.9f)
                 )
@@ -726,7 +730,7 @@ fun TipBanner(
             IconButton(onClick = onDismiss) {
                 Icon(
                     imageVector = Icons.Default.Close,
-                    contentDescription = "Tutup",
+                    contentDescription = stringResource(R.string.close),
                     tint = InkText
                 )
             }
@@ -756,26 +760,26 @@ fun CoveBottomBar(
     ) {
         BottomNavItem(
             icon = Icons.Outlined.MusicNote,
-            label = "Beranda",
+            label = stringResource(R.string.tab_beranda),
             selected = selected == "beranda",
             onClick = onBeranda
         )
         BottomNavItem(
             icon = Icons.Outlined.Search,
-            label = "Cari",
+            label = stringResource(R.string.tab_cari),
             selected = selected == "cari",
             onClick = onCari
         )
         BottomNavItem(
             icon = Icons.Outlined.Email,
-            label = "Kotak",
+            label = stringResource(R.string.tab_kotak),
             selected = selected == "kotak",
             onClick = onKotak,
             showBadge = true
         )
         BottomNavItem(
             icon = Icons.Outlined.Group,
-            label = "Teman",
+            label = stringResource(R.string.tab_teman),
             selected = selected == "teman",
             onClick = onTeman
         )

@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import coil.compose.SubcomposeAsyncImage
 import coil.compose.SubcomposeAsyncImageContent
 import java.io.File
@@ -71,14 +73,17 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
+import com.rasti.skytune.R
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
-enum class SkyPixelTab(val label: String) {
-    BERANDA("Beranda"),
-    CARI("Cari"),
-    KOTAK("Kotak"),
-    TEMAN("Teman"),
+enum class SkyPixelTab(@StringRes val labelRes: Int) {
+    BERANDA(R.string.tab_beranda),
+    CARI(R.string.tab_cari),
+    KOTAK(R.string.tab_kotak),
+    TEMAN(R.string.tab_teman),
 }
 
 enum class PixelGlyph(val rows: List<String>) {
@@ -229,6 +234,8 @@ fun PixelTopBar(
     tag: String,
     onNotificationClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
+    unreadNotificationsCount: Int = 0,
+    onLongClickNotification: (() -> Unit)? = null,
 ) {
     val p = LocalPixelPalette.current
     Column(Modifier.fillMaxWidth().background(p.bg)) {
@@ -252,8 +259,14 @@ fun PixelTopBar(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                PixelIconButton(PixelGlyph.BELL, "Notifikasi", onClick = onNotificationClick)
-                PixelIconButton(PixelGlyph.PERSON, "Profil dan pengaturan", onClick = onProfileClick)
+                PixelIconButtonWithBadge(
+                    glyph = PixelGlyph.BELL,
+                    description = stringResource(R.string.notification_title),
+                    badgeCount = unreadNotificationsCount,
+                    onClick = onNotificationClick,
+                    onLongClick = onLongClickNotification
+                )
+                PixelIconButton(PixelGlyph.PERSON, stringResource(R.string.settings_title), onClick = onProfileClick)
             }
         }
         Box(Modifier.fillMaxWidth().height(2.dp).background(p.outline))
@@ -305,6 +318,7 @@ private fun PixelBottomTabItem(
         SkyPixelTab.KOTAK -> PixelGlyph.MAIL
         SkyPixelTab.TEMAN -> PixelGlyph.GROUP
     }
+    val labelText = stringResource(tab.labelRes)
     Column(
         modifier = Modifier
             .offset(y = if (isSelected) (-4).dp else 0.dp)
@@ -320,7 +334,7 @@ private fun PixelBottomTabItem(
                     Modifier
                 }
             )
-            .clickable(role = Role.Tab, onClickLabel = tab.label, onClick = onClick),
+            .clickable(role = Role.Tab, onClickLabel = labelText, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -340,7 +354,7 @@ private fun PixelBottomTabItem(
             }
         }
         Spacer(Modifier.height(2.dp))
-        Text(tab.label, style = PixelType.labelSm, color = tint, maxLines = 1)
+        Text(labelText, style = PixelType.labelSm, color = tint, maxLines = 1)
     }
 }
 
@@ -430,7 +444,12 @@ fun PixelTag(
 }
 
 @Composable
-fun PixelIconButton(glyph: PixelGlyph, description: String, onClick: () -> Unit) {
+fun PixelIconButton(
+    glyph: PixelGlyph,
+    description: String,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+) {
     val p = LocalPixelPalette.current
     val shape = remember { SteppedShape(3.dp) }
     Box(
@@ -441,10 +460,51 @@ fun PixelIconButton(glyph: PixelGlyph, description: String, onClick: () -> Unit)
             .background(p.card, shape)
             .border(2.dp, p.outline, shape)
             .semantics { contentDescription = description }
-            .clickable(role = Role.Button, onClick = onClick),
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onTap = { onClick() },
+                    onLongPress = { onLongClick?.invoke() }
+                )
+            },
         contentAlignment = Alignment.Center,
     ) {
         PixelIcon(glyph, tint = p.ink, iconSize = 22.dp)
+    }
+}
+
+@Composable
+fun PixelIconButtonWithBadge(
+    glyph: PixelGlyph,
+    description: String,
+    badgeCount: Int,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+) {
+    Box {
+        PixelIconButton(
+            glyph = glyph,
+            description = description,
+            onClick = onClick,
+            onLongClick = onLongClick
+        )
+        if (badgeCount > 0) {
+            val badgeText = if (badgeCount > 9) "9+" else badgeCount.toString()
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 4.dp, y = (-4).dp)
+                    .background(PixelColors.Coral, SteppedShape(1.dp))
+                    .border(1.dp, PixelColors.Ink, SteppedShape(1.dp))
+                    .padding(horizontal = 4.dp, vertical = 1.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = badgeText,
+                    style = PixelType.labelSm.copy(fontSize = 9.sp),
+                    color = PixelColors.Cream
+                )
+            }
+        }
     }
 }
 

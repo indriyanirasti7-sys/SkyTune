@@ -49,11 +49,30 @@
     <string name="toast_logged_out">Logged out successfully (No login screen yet)</string>
     <string name="toast_photo_removed">Profile photo removed</string>
     <string name="invite_code_shared">Share invite code</string>
+    <string name="notification_title">Notifications</string>
+    <string name="notification_empty">No notifications yet</string>
+    <string name="mark_all_read">Mark all as read</string>
+    <string name="clear_all">Clear all</string>
+    <string name="recent_searched">Recent Searches</string>
+    <string name="search_favorite_title">Search Your Favorite Songs</string>
+    <string name="search_favorite_subtitle">Type song title, artist name, or select a mood above to start searching...</string>
+    <string name="searching">Searching songs...</string>
+    <string name="add_friend">Add Friend</string>
+    <string name="add_friend_hint">Enter your friend\'s username or invite code.</string>
+    <string name="no_friends">No friends yet</string>
+    <string name="no_friends_subtitle">Add friends via username or invite code above.</string>
+    <string name="wants_to_be_friends">wants to be your friend</string>
+    <string name="remove_friend">Remove Friend</string>
+    <string name="accept">Accept</string>
+    <string name="decline">Decline</string>
+    <string name="cancel">Cancel</string>
+    <string name="view">View</string>
+    <string name="close">Close</string>
     <string name="error_load_data">Failed to load data. Check internet connection.</string>
     <string name="audio_preview_not_available">Audio preview for \"%s\" is not available</string>
     <string name="error_play_audio">Failed to play audio</string>
     <string name="error_invalid_url">Invalid audio URL</string>
-    <string name="invite_sent_format">Invitation sent to @%s. Wait for them to accept.</string>
+    <string name="invite_sent_format">Invitation sent to \@%s. Wait for them to accept.</string>
     <string name="error_send_invite">Failed to send invitation.</string>
     <string name="friend_accepted_format">You are now friends with %s</string>
     <string name="friend_declined_format">Invitation from %s declined</string>
@@ -61,4 +80,143 @@
     <string name="friend_removed_format">%s removed from your friends list</string>
     <string name="select_song_to_send">Select a song to send to %s</string>
     <string name="invite_code_copied">Invite code copied</string>
+    <string name="desc_back">Back</string>
+    <string name="desc_clear">Clear</string>
+    <string name="tag_home">HOME</string>
+    <string name="tag_search">SEARCH</string>
+    <string name="tag_inbox">INBOX</string>
+    <string name="tag_friends">FRIENDS</string>
+    <string name="select_circle_mood">SELECT CIRCLE MOOD</string>
+    <string name="mood_count_format">%d MOODS</string>
+    <string name="mood_galau">Sad</string>
+    <string name="mood_semangat">Energetic</string>
+    <string name="mood_kangen">Miss You</string>
+    <string name="mood_santai">Chill</string>
+    <string name="mood_nostalgia">Nostalgia</string>
+    <string name="home_mood_title">Sad Mood</string>
+    <string name="home_mood_desc">Perfect for when you need a music companion</string>
+    <string name="incoming_invitations">Incoming Invitations</string>
+    <string name="your_friends">Your Friends</string>
+    <string name="waiting_confirmation">Pending Confirmation</string>
+    <string name="add_friend_placeholder">\@username or SKY-XXXX</string>
+    <string name="your_invite_code">YOUR INVITE CODE</string>
+    <string name="no_songs_shared">No songs shared yet</string>
+    <string name="shared_songs">Shared Songs</string>
+    <string name="send_song">SEND SONG</string>
+    <string name="badge_you">YOU</string>
+    <string name="badge_received">RECEIVED</string>
+    <string name="btn_add">ADD</string>
+    <string name="btn_view">VIEW</string>
+    <string name="btn_preview">PREVIEW</string>
+    <string name="btn_stop">STOP</string>
+    <string name="btn_send">SEND</string>
+    <string name="btn_sent">SENT!</string>
+    <string name="oops">Oops!</string>
+    <string name="no_songs_found">No songs found. Try another keyword.</string>
+    <string name="top_results">TOP RESULTS</string>
+    <string name="songs_found_count">%d FOUND</string>
+    <string name="tip_listen_together">Listen Together Tip</string>
+    <string name="tip_listen_together_desc">You can trim the most memorable 30-second chorus before sending it to your circle!</string>
+    <string name="toast_profile_updated">Profile updated</string>
+    <string name="invite_share_message">Let\'s be friends on SkyTune! My invite code: %s</string>
+    <string name="error_empty_username">Enter a username or invite code first.</string>
+    <string name="error_own_account">That\'s your own account.</string>
+    <string name="error_user_not_found">User not found. Check username or code.</string>
+    <string name="error_already_friends">You are already friends with %s.</string>
+    <string name="error_request_already_sent">Invitation to \@%s has already been sent.</string>
+    <string name="error_already_invited_you">%s has already invited you.</string>
+    <!-- Player Screen -->
+    <string name="player_preview_unavailable">No audio preview available for this song.</string>
+    <string name="player_retry">Try Again</string>
+    <string name="player_send_to_friends">Send to Friends</string>
+    <string name="player_send_to_friend">Send to %s</string>
+    <string name="player_message_hint">Add a message… (optional, max 80 chars)</string>
+    <string name="player_select_friends">Select friends to send to</string>
+    <string name="player_sending">Sending…</string>
+    <string name="player_sent_toast">Sent to %s</string>
+    <string name="player_send_button">SEND</string>
+    <string name="player_load_error">Failed to play audio. Check your connection.</string>
+    <string name="player_time_start">0:00</string>
+    <string name="player_time_end">0:30</string>
+    <string name="player_album">Album</string>
+    <!-- Send Mode Banner -->
+    <string name="send_mode_banner">Send a song to %s</string>
+    <string name="send_mode_cancel">Cancel</string>
+    <string name="toast_sent_to_friend">Sent to %s</string>
+    <!-- Liked Songs -->
+    <string name="liked_songs">Liked Songs</string>
+    <string name="liked_songs_count">%d songs</string>
+    <string name="liked_songs_empty">No liked songs yet</string>
+    <string name="liked_songs_empty_sub">Songs you like will appear here</string>
+    <string name="explore_music">Explore Music</string>
+    <string name="unlike_song">Unlike</string>
+    <string name="play_preview">Play preview</string>
+    <string name="stop_preview">Stop</string>
+    <!-- Player extras -->
+    <string name="player_previous">Previous</string>
+    <string name="player_next">Next</string>
+    <string name="player_shuffle">Shuffle</string>
+    <string name="player_repeat">Repeat</string>
+    <string name="player_up_next">UP NEXT</string>
+    <string name="player_like">Like</string>
+    <string name="player_unlike">Unlike</string>
+    <string name="player_more_options">More options</string>
+    <string name="player_badge_preview">PREVIEW</string>
+    <string name="player_added_to_liked">Added to Liked Songs</string>
+    <string name="player_removed_from_liked">Removed from Liked Songs</string>
+    <!-- Home screen (English) -->
+    <string name="home_popular_song1_title">Untungnya, Hidup Harus Tetap Berjalan</string>
+    <string name="home_popular_song1_artist">Bernadya</string>
+    <string name="home_popular_song2_title">Gala Bunga Matahari</string>
+    <string name="home_popular_song2_artist">Sal Priadi</string>
+    <string name="home_popular_song3_title">Secukupnya</string>
+    <string name="home_popular_song3_artist">Hindia</string>
+    <string name="home_popular_song4_title">Nina</string>
+    <string name="home_popular_song4_artist">Feast</string>
+    <string name="play_song">Play %s</string>
+
+    <!-- Login screen -->
+    <string name="login_tag">LOGIN</string>
+    <string name="login_tagline">Send songs, appear on your friends\' screen</string>
+    <string name="login_title">Sign In</string>
+    <string name="login_btn_google">Continue with Google</string>
+    <string name="login_or">OR</string>
+    <string name="login_hint_email">Email</string>
+    <string name="login_hint_password">Password (min. 8 characters)</string>
+    <string name="login_btn_signin">SIGN IN</string>
+    <string name="login_loading">Loading…</string>
+    <string name="login_no_account">Don\'t have an account? </string>
+    <string name="login_create_account">Create account</string>
+
+    <!-- Choose username screen -->
+    <string name="choose_username_tag">NEW ACCOUNT</string>
+    <string name="choose_username_title">Choose your username</string>
+    <string name="choose_username_hint">Pick a unique username for your SkyTune profile.</string>
+    <string name="choose_username_placeholder">e.g. johndoe.sky</string>
+    <string name="choose_username_rule">3–20 chars. Lowercase, numbers, dots, underscores.</string>
+    <string name="choose_username_btn">SAVE USERNAME</string>
+
+    <!-- Settings extras -->
+    <string name="settings_unnamed">Unnamed User</string>
+
+    <!-- Home screen extras -->
+    <string name="home_greeting_morning">Good morning</string>
+    <string name="home_greeting_afternoon">Good afternoon</string>
+    <string name="home_greeting_evening">Good evening</string>
+    <string name="home_greeting_night">Good night</string>
+    <string name="home_mini_player_desc">Now playing — tap to open</string>
+    <string name="home_coming_soon">Coming soon</string>
+    <string name="home_no_friends_circle">No friends in your circle yet</string>
+    <string name="home_popular_play_desc">Play preview of %s</string>
+
+    <!-- Edit Username dialog -->
+    <string name="edit_username_title">Edit Username</string>
+    <string name="edit_username_hint">Letters, numbers, dots, underscores (3–20 chars)</string>
+    <string name="edit_username_unchanged">No changes to save.</string>
+    <string name="edit_username_taken">Username already taken.</string>
+    <string name="edit_username_checking">Checking…</string>
+    <string name="edit_username_available">Available!</string>
+    <string name="edit_username_save">SAVE</string>
+    <string name="edit_username_saving">Saving…</string>
+    <string name="edit_username_success">Username updated!</string>
 </resources>

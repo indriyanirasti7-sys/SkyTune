@@ -1,12 +1,8 @@
 package com.rasti.skytune.ui.screens.search
 
-import android.widget.Toast
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.res.stringResource
+import com.rasti.skytune.R
 import androidx.compose.ui.platform.LocalContext
-import androidx.media3.common.MediaItem
-import androidx.media3.common.PlaybackException
-import androidx.media3.common.Player
-import androidx.media3.exoplayer.ExoPlayer
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -48,13 +44,14 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
+import com.rasti.skytune.ui.components.PixelIconButtonWithBadge
+import com.rasti.skytune.ui.components.PixelGlyph
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -93,30 +90,25 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.rasti.skytune.data.model.Song
 import com.rasti.skytune.di.AppContainer
-import kotlinx.coroutines.delay
+import com.rasti.skytune.friend.Friend
+import com.rasti.skytune.ui.components.PixelAvatar
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
-private enum class SearchTab(val label: String) {
-    BERANDA("Beranda"),
-    CARI("Cari"),
-    KOTAK("Kotak"),
-    TEMAN("Teman"),
+private enum class SearchTab(@androidx.annotation.StringRes val labelRes: Int) {
+    BERANDA(R.string.tab_beranda),
+    CARI(R.string.tab_cari),
+    KOTAK(R.string.tab_kotak),
+    TEMAN(R.string.tab_teman),
 }
 
-private data class RecentQueryItem(
-    val label: String,
-    val isArtist: Boolean = false,
-)
-
 private data class MoodOption(
-    val name: String,
+    @androidx.annotation.StringRes val nameRes: Int,
+    val query: String,
     val glyph: SearchGlyph,
     val containerColor: Color,
     val contentColor: Color,
@@ -126,86 +118,45 @@ private data class MoodOption(
 @Composable
 fun SearchScreen(
     appContainer: AppContainer,
+    /** null = normal mode; non-null = send-mode for that friend */
+    sendModeTarget: com.rasti.skytune.friend.Friend? = null,
     onSongClick: (Song) -> Unit = {},
     onNavigateToBeranda: () -> Unit = {},
     onNavigateToKotak: () -> Unit = {},
     onNavigateToTeman: () -> Unit = {},
     onProfileClick: () -> Unit = {},
+    onCancelSendMode: () -> Unit = {},
+    unreadNotificationsCount: Int = 0,
+    onNotificationClick: () -> Unit = {},
+    onLongClickNotification: (() -> Unit)? = null,
     darkTheme: Boolean = isSystemInDarkTheme(),
 ) {
+    // ✅ FIX: LocalContext.current harus dipanggil di sini (scope @Composable),
+    //         bukan di dalam remember {} yang bukan @Composable
+    val context = LocalContext.current
+
     val viewModel: SearchViewModel = viewModel(
         key = "SearchViewModel",
         factory = remember(appContainer) {
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    return SearchViewModel(appContainer.musicRepository) as T
-                }
-            }
+            SearchViewModel.factory(appContainer.musicRepository, context)
         }
     )
 
     val uiState by viewModel.uiState.collectAsState()
+    val recentSearches by viewModel.recentSearches.collectAsState()
 
     var searchQuery by remember { mutableStateOf("") }
     var selectedMood by remember { mutableStateOf<String?>(null) }
-    var playingSongId by remember { mutableStateOf<String?>(null) }
-    var sentSongId by remember { mutableStateOf<String?>(null) }
     var showTipBanner by remember { mutableStateOf(true) }
-
-    val context = LocalContext.current
-    val player = remember {
-        ExoPlayer.Builder(context).build().apply {
-            playWhenReady = true
-        }
-    }
-
-    DisposableEffect(player) {
-        val listener = object : Player.Listener {
-            override fun onPlaybackStateChanged(playbackState: Int) {
-                if (playbackState == Player.STATE_ENDED) {
-                    playingSongId = null
-                }
-            }
-
-            override fun onPlayerError(error: PlaybackException) {
-                playingSongId = null
-                Toast.makeText(context, "Gagal memutar audio: ${error.message}", Toast.LENGTH_SHORT).show()
-            }
-        }
-        player.addListener(listener)
-        onDispose {
-            player.removeListener(listener)
-            player.stop()
-            player.release()
-        }
-    }
-
-    var recentSearches by remember {
-        mutableStateOf(
-            listOf(
-                RecentQueryItem("Hindia - Rumah Ke Rumah", isArtist = false),
-                RecentQueryItem("Bernadya", isArtist = true),
-                RecentQueryItem("Sal Priadi", isArtist = true),
-            )
-        )
-    }
 
     val moods = remember {
         listOf(
-            MoodOption("Galau", SearchGlyph.RAIN, SearchPalette.Lavender, SearchPalette.LavenderInk, -2f),
-            MoodOption("Semangat", SearchGlyph.BOLT, SearchPalette.Yellow, SearchPalette.Ink, 2.5f),
-            MoodOption("Kangen", SearchGlyph.MAIL, SearchPalette.Coral, SearchPalette.Ink, -3f),
-            MoodOption("Santai", SearchGlyph.CUP, SearchPalette.Mint, SearchPalette.MintInk, 1.5f),
-            MoodOption("Nostalgia", SearchGlyph.TAPE, SearchPalette.PeachSoft, SearchPalette.PeachInk, -2f),
+            MoodOption(R.string.mood_galau, "Galau", SearchGlyph.RAIN, SearchPalette.Lavender, SearchPalette.LavenderInk, -2f),
+            MoodOption(R.string.mood_semangat, "Semangat", SearchGlyph.BOLT, SearchPalette.Yellow, SearchPalette.Ink, 2.5f),
+            MoodOption(R.string.mood_kangen, "Kangen", SearchGlyph.MAIL, SearchPalette.Coral, SearchPalette.Ink, -3f),
+            MoodOption(R.string.mood_santai, "Santai", SearchGlyph.CUP, SearchPalette.Mint, SearchPalette.MintInk, 1.5f),
+            MoodOption(R.string.mood_nostalgia, "Nostalgia", SearchGlyph.TAPE, SearchPalette.PeachSoft, SearchPalette.PeachInk, -2f),
         )
-    }
-
-    LaunchedEffect(sentSongId) {
-        if (sentSongId != null) {
-            delay(1500)
-            sentSongId = null
-        }
     }
 
     CompositionLocalProvider(LocalSearchPal provides if (darkTheme) DarkSearchPal else LightSearchPal) {
@@ -219,9 +170,20 @@ fun SearchScreen(
                     .background(p.bg)
             ) {
                 SearchPxTopBar(
-                    tag = "CARI",
+                    tag = stringResource(R.string.tag_search),
                     onProfileClick = onProfileClick,
+                    unreadNotificationsCount = unreadNotificationsCount,
+                    onNotificationClick = onNotificationClick,
+                    onLongClickNotification = onLongClickNotification,
                 )
+
+                // Send-mode banner
+                if (sendModeTarget != null) {
+                    SendModeBanner(
+                        friend = sendModeTarget,
+                        onCancel = onCancelSendMode,
+                    )
+                }
 
                 LazyColumn(
                     modifier = Modifier
@@ -237,7 +199,7 @@ fun SearchScreen(
                                 searchQuery = it
                                 viewModel.searchSongs(it)
                             },
-                            placeholder = "Ketik judul lagu atau artis...",
+                            placeholder = stringResource(R.string.search_hint),
                             onClear = {
                                 searchQuery = ""
                                 selectedMood = null
@@ -245,6 +207,7 @@ fun SearchScreen(
                             },
                             onDone = {
                                 focus.clearFocus()
+                                if (searchQuery.isNotBlank()) viewModel.addToRecent(searchQuery)
                                 viewModel.searchSongs(searchQuery)
                             },
                         )
@@ -261,7 +224,7 @@ fun SearchScreen(
                                     SearchPxIcon(SearchGlyph.CLOCK, tint = p.muted, iconSize = 14.dp)
                                     Spacer(Modifier.width(6.dp))
                                     Text(
-                                        text = "TERAKHIR DICARI",
+                                        text = stringResource(R.string.recent_searched),
                                         style = SearchType.labelSm,
                                         color = p.muted,
                                     )
@@ -269,49 +232,51 @@ fun SearchScreen(
 
                                 if (recentSearches.isNotEmpty()) {
                                     Text(
-                                        text = "HAPUS SEMUA",
+                                        text = stringResource(R.string.clear_all),
                                         style = SearchType.labelSm,
                                         color = if (p.dark) SearchPalette.Coral else SearchPalette.Red,
                                         modifier = Modifier.clickable(role = Role.Button) {
-                                            recentSearches = emptyList()
+                                            viewModel.clearAllRecent()
                                         },
                                     )
                                 }
                             }
 
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                recentSearches.forEach { item ->
-                                    val shape = remember { SearchSteppedShape(2.dp) }
-                                    Row(
-                                        modifier = Modifier
-                                            .padding(end = 2.dp, bottom = 2.dp)
-                                            .searchPixelShadow(p.shadow, shape, 2.dp)
-                                            .background(p.card, shape)
-                                            .border(2.dp, p.outline, shape)
-                                            .clickable(role = Role.Button) {
-                                                searchQuery = item.label
-                                                viewModel.searchSongs(item.label)
-                                            }
-                                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    ) {
-                                        SearchPxIcon(
-                                            glyph = if (item.isArtist) SearchGlyph.PERSON else SearchGlyph.NOTE,
-                                            tint = if (item.isArtist) SearchPalette.Blue else SearchPalette.Yellow,
-                                            iconSize = 14.dp,
-                                        )
-                                        Text(
-                                            text = item.label,
-                                            style = SearchType.labelMd,
-                                            color = p.ink,
-                                            maxLines = 1,
-                                        )
+                            if (recentSearches.isNotEmpty()) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    recentSearches.forEach { query ->
+                                        val shape = remember { SearchSteppedShape(2.dp) }
+                                        Row(
+                                            modifier = Modifier
+                                                .padding(end = 2.dp, bottom = 2.dp)
+                                                .searchPixelShadow(p.shadow, shape, 2.dp)
+                                                .background(p.card, shape)
+                                                .border(2.dp, p.outline, shape)
+                                                .clickable(role = Role.Button) {
+                                                    searchQuery = query
+                                                    viewModel.searchSongs(query)
+                                                }
+                                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
+                                            SearchPxIcon(
+                                                glyph = SearchGlyph.CLOCK,
+                                                tint = p.muted,
+                                                iconSize = 14.dp,
+                                            )
+                                            Text(
+                                                text = query,
+                                                style = SearchType.labelMd,
+                                                color = p.ink,
+                                                maxLines = 1,
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -329,13 +294,13 @@ fun SearchScreen(
                                     SearchPxIcon(SearchGlyph.BOLT, tint = p.muted, iconSize = 14.dp)
                                     Spacer(Modifier.width(6.dp))
                                     Text(
-                                        text = "PILIH MOOD SIRKEL",
+                                        text = stringResource(R.string.select_circle_mood),
                                         style = SearchType.labelSm,
                                         color = p.muted,
                                     )
                                 }
                                 SearchPxTag(
-                                    text = "${moods.size} MOOD",
+                                    text = stringResource(R.string.mood_count_format, moods.size),
                                     color = p.card,
                                     contentColor = p.ink,
                                     rotation = 2.5f,
@@ -350,7 +315,8 @@ fun SearchScreen(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
                                 moods.forEach { mood ->
-                                    val isSelected = selectedMood == mood.name
+                                    val isSelected = selectedMood == mood.query
+                                    val moodName = stringResource(mood.nameRes)
                                     val shape = remember { SearchSteppedShape(3.dp) }
                                     Row(
                                         modifier = Modifier
@@ -369,9 +335,10 @@ fun SearchScreen(
                                                     searchQuery = ""
                                                     viewModel.searchSongs("")
                                                 } else {
-                                                    selectedMood = mood.name
-                                                    searchQuery = mood.name
-                                                    viewModel.searchSongs(mood.name)
+                                                    selectedMood = mood.query
+                                                    searchQuery = mood.query
+                                                    viewModel.addToRecent(mood.query)
+                                                    viewModel.searchSongs(mood.query)
                                                 }
                                             }
                                             .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -384,7 +351,7 @@ fun SearchScreen(
                                             iconSize = 16.dp,
                                         )
                                         Text(
-                                            text = mood.name,
+                                            text = moodName,
                                             style = SearchType.label,
                                             color = mood.contentColor,
                                             maxLines = 1,
@@ -400,13 +367,13 @@ fun SearchScreen(
                             item(key = "state-idle") {
                                 SearchPxCard(color = p.card) {
                                     Text(
-                                        text = "Cari Lagu Favoritmu",
+                                        text = stringResource(R.string.search_favorite_title),
                                         style = SearchType.head,
                                         color = p.ink,
                                     )
                                     Spacer(Modifier.height(4.dp))
                                     Text(
-                                        text = "Ketik judul lagu, nama artis, atau pilih salah satu kata kunci di atas untuk mulai mencari lewat iTunes.",
+                                        text = stringResource(R.string.search_favorite_subtitle),
                                         style = SearchType.bodySm,
                                         color = p.muted,
                                     )
@@ -428,7 +395,7 @@ fun SearchScreen(
                                             strokeWidth = 2.5.dp,
                                         )
                                         Text(
-                                            text = "Mencari lagu...",
+                                            text = stringResource(R.string.searching),
                                             style = SearchType.label,
                                             color = p.ink,
                                         )
@@ -441,7 +408,7 @@ fun SearchScreen(
                             item(key = "state-error") {
                                 SearchPxCard(color = SearchPalette.PeachSoft) {
                                     Text(
-                                        text = "Oops!",
+                                        text = stringResource(R.string.oops),
                                         style = SearchType.head,
                                         color = SearchPalette.PeachInk,
                                     )
@@ -460,7 +427,7 @@ fun SearchScreen(
                                 item(key = "state-empty") {
                                     SearchPxCard(color = p.card) {
                                         Text(
-                                            text = "Lagu tidak ditemukan. Coba kata kunci lain.",
+                                            text = stringResource(R.string.no_songs_found),
                                             modifier = Modifier.fillMaxWidth(),
                                             textAlign = TextAlign.Center,
                                             style = SearchType.bodySm,
@@ -479,13 +446,13 @@ fun SearchScreen(
                                             SearchPxIcon(SearchGlyph.NOTE, tint = p.muted, iconSize = 14.dp)
                                             Spacer(Modifier.width(6.dp))
                                             Text(
-                                                text = "HASIL TERATAS",
+                                                text = stringResource(R.string.top_results),
                                                 style = SearchType.labelSm,
                                                 color = p.muted,
                                             )
                                         }
                                         Text(
-                                            text = "${state.songs.size} DITEMUKAN",
+                                            text = stringResource(R.string.songs_found_count, state.songs.size),
                                             style = SearchType.labelSm,
                                             color = if (p.dark) SearchPalette.Coral else SearchPalette.Red,
                                         )
@@ -496,15 +463,15 @@ fun SearchScreen(
                                     items = state.songs,
                                     key = { song -> "${song.id}_${song.title}" },
                                 ) { song ->
-                                    val songKey = "${song.id}_${song.title}"
-                                    val isPlaying = playingSongId == songKey
-                                    val isSent = sentSongId == songKey
                                     val coverShape = remember { SearchSteppedShape(2.dp) }
 
                                     Box(modifier = Modifier.fillMaxWidth()) {
                                         SearchPxCard(
                                             color = p.card,
-                                            onClick = { onSongClick(song) },
+                                            onClick = {
+                                                viewModel.addToRecent(searchQuery)
+                                                onSongClick(song)
+                                            },
                                         ) {
                                             Row(
                                                 modifier = Modifier.fillMaxWidth(),
@@ -586,75 +553,6 @@ fun SearchScreen(
                                                     }
                                                 }
                                             }
-
-                                            Spacer(Modifier.height(12.dp))
-
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .background(p.cardAlt)
-                                                    .border(2.dp, p.outline)
-                                                    .padding(6.dp),
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                            ) {
-                                                SearchPxButton(
-                                                    onClick = {
-                                                        if (isPlaying) {
-                                                            player.stop()
-                                                            player.clearMediaItems()
-                                                            playingSongId = null
-                                                        } else {
-                                                            val audioUrl = song.previewUrl
-                                                            if (audioUrl.isNullOrBlank()) {
-                                                                Toast.makeText(context, "Audio preview tidak tersedia", Toast.LENGTH_SHORT).show()
-                                                            } else {
-                                                                playingSongId = songKey
-                                                                player.stop()
-                                                                player.clearMediaItems()
-                                                                player.setMediaItem(MediaItem.fromUri(audioUrl))
-                                                                player.prepare()
-                                                                player.play()
-                                                            }
-                                                        }
-                                                    },
-                                                    modifier = Modifier.weight(1f),
-                                                    color = p.card,
-                                                ) {
-                                                    SearchPxIcon(
-                                                        glyph = if (isPlaying) SearchGlyph.PAUSE else SearchGlyph.PLAY,
-                                                        tint = p.ink,
-                                                        iconSize = 16.dp,
-                                                    )
-                                                    Spacer(Modifier.width(6.dp))
-                                                    Text(
-                                                        text = if (isPlaying) "STOP" else "PREVIEW",
-                                                        style = SearchType.label,
-                                                        color = p.ink,
-                                                        maxLines = 1,
-                                                    )
-                                                }
-
-                                                SearchPxButton(
-                                                    onClick = {
-                                                        sentSongId = songKey
-                                                    },
-                                                    modifier = Modifier.weight(1f),
-                                                    color = SearchPalette.Peach,
-                                                ) {
-                                                    SearchPxIcon(
-                                                        glyph = SearchGlyph.SEND,
-                                                        tint = SearchPalette.Ink,
-                                                        iconSize = 16.dp,
-                                                    )
-                                                    Spacer(Modifier.width(6.dp))
-                                                    Text(
-                                                        text = if (isSent) "TERKIRIM!" else "KIRIM",
-                                                        style = SearchType.label,
-                                                        color = SearchPalette.Ink,
-                                                        maxLines = 1,
-                                                    )
-                                                }
-                                            }
                                         }
 
                                         if (song.title.contains("Secukupnya", ignoreCase = true)) {
@@ -701,12 +599,12 @@ fun SearchScreen(
                                     }
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = "Tip Dengerin Bareng",
+                                            text = stringResource(R.string.tip_listen_together),
                                             style = SearchType.titleSm,
                                             color = SearchPalette.Ink,
                                         )
                                         Text(
-                                            text = "Kamu bisa potong 30 detik bagian reff paling berkesan sebelum dikirim ke sirkel!",
+                                            text = stringResource(R.string.tip_listen_together_desc),
                                             style = SearchType.bodySm,
                                             color = SearchPalette.Ink.copy(alpha = 0.85f),
                                         )
@@ -716,7 +614,7 @@ fun SearchScreen(
                                             .size(28.dp)
                                             .clickable(
                                                 role = Role.Button,
-                                                onClickLabel = "Tutup tip",
+                                                onClickLabel = stringResource(R.string.close),
                                                 onClick = { showTipBanner = false },
                                             ),
                                         contentAlignment = Alignment.Center,
@@ -737,19 +635,10 @@ fun SearchScreen(
                     selected = SearchTab.CARI,
                     onSelect = { tab ->
                         when (tab) {
-                            SearchTab.BERANDA -> {
-                                player.stop()
-                                onNavigateToBeranda()
-                            }
+                            SearchTab.BERANDA -> onNavigateToBeranda()
                             SearchTab.CARI -> Unit
-                            SearchTab.KOTAK -> {
-                                player.stop()
-                                onNavigateToKotak()
-                            }
-                            SearchTab.TEMAN -> {
-                                player.stop()
-                                onNavigateToTeman()
-                            }
+                            SearchTab.KOTAK -> onNavigateToKotak()
+                            SearchTab.TEMAN -> onNavigateToTeman()
                         }
                     },
                 )
@@ -759,7 +648,47 @@ fun SearchScreen(
 }
 
 @Composable
-private fun SearchPxTopBar(tag: String, onProfileClick: () -> Unit) {
+private fun SendModeBanner(friend: Friend, onCancel: () -> Unit) {
+    val p = LocalSearchPal.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(SearchPalette.Yellow)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        PixelAvatar(seed = friend.avatarSeed, avatarSize = 32.dp)
+        Text(
+            text = stringResource(R.string.send_mode_banner, friend.displayName),
+            style = SearchType.titleSm,
+            color = SearchPalette.Ink,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        val xs = remember { SearchSteppedShape(2.dp) }
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .background(SearchPalette.Ink, xs)
+                .border(2.dp, SearchPalette.Ink, xs)
+                .clickable(role = Role.Button, onClick = onCancel),
+            contentAlignment = Alignment.Center,
+        ) {
+            SearchPxIcon(SearchGlyph.CLOSE, tint = SearchPalette.Yellow, iconSize = 14.dp)
+        }
+    }
+}
+
+@Composable
+private fun SearchPxTopBar(
+    tag: String,
+    onProfileClick: () -> Unit,
+    unreadNotificationsCount: Int = 0,
+    onNotificationClick: () -> Unit = {},
+    onLongClickNotification: (() -> Unit)? = null,
+) {
     val p = LocalSearchPal.current
     Column(Modifier.fillMaxWidth().background(p.bg)) {
         Row(
@@ -782,8 +711,14 @@ private fun SearchPxTopBar(tag: String, onProfileClick: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SearchPxIconButton(SearchGlyph.BELL, "Notifikasi", onClick = {})
-                SearchPxIconButton(SearchGlyph.PERSON, "Profil dan pengaturan", onClick = onProfileClick)
+                PixelIconButtonWithBadge(
+                    glyph = PixelGlyph.BELL,
+                    description = stringResource(R.string.notification_title),
+                    badgeCount = unreadNotificationsCount,
+                    onClick = onNotificationClick,
+                    onLongClick = onLongClickNotification
+                )
+                SearchPxIconButton(SearchGlyph.PERSON, stringResource(R.string.settings_title), onClick = onProfileClick)
             }
         }
         Box(Modifier.fillMaxWidth().height(2.dp).background(p.outline))
@@ -825,6 +760,7 @@ private fun SearchBottomTabItem(tab: SearchTab, isSelected: Boolean, onClick: ()
         SearchTab.KOTAK -> SearchGlyph.MAIL
         SearchTab.TEMAN -> SearchGlyph.GROUP
     }
+    val labelText = stringResource(tab.labelRes)
     Column(
         modifier = Modifier
             .offset(y = if (isSelected) (-4).dp else 0.dp)
@@ -840,14 +776,14 @@ private fun SearchBottomTabItem(tab: SearchTab, isSelected: Boolean, onClick: ()
                     Modifier
                 }
             )
-            .clickable(role = Role.Tab, onClickLabel = tab.label, onClick = onClick),
+            .clickable(role = Role.Tab, onClickLabel = labelText, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         val tint = if (isSelected) SearchPalette.Ink else p.muted
         SearchPxIcon(glyph, tint = tint, iconSize = 24.dp)
         Spacer(Modifier.height(2.dp))
-        Text(tab.label, style = SearchType.labelSm, color = tint, maxLines = 1)
+        Text(labelText, style = SearchType.labelSm, color = tint, maxLines = 1)
     }
 }
 
