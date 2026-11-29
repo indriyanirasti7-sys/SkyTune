@@ -2,8 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Izin Internet untuk API -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:allowBackup="true"
@@ -16,7 +16,7 @@
         android:theme="@style/Theme.SkyTune"
         android:usesCleartextTraffic="true">
 
-        <!-- Main Activity (Layar Utama Aplikasi) -->
+        <!-- Main Activity -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -29,7 +29,16 @@
             </intent-filter>
         </activity>
 
-        <!-- Widget Receiver (INI YANG BARU DITAMBAHKAN) -->
+        <!-- Firebase Cloud Messaging — receives push notifications -->
+        <service
+            android:name=".notification.SkyTuneFcmService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
+        <!-- Widget Receiver -->
         <receiver
             android:name=".widget.SongWidgetReceiver"
             android:exported="true"

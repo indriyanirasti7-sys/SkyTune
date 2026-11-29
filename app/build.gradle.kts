@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.google.services)
 }
 
 android {
@@ -66,6 +67,15 @@ dependencies {
     implementation(libs.glance.material3)
     implementation(libs.datastore.preferences)
     implementation(libs.core.splashscreen)
+
+    implementation(platform(libs.firebase.bom))
+    implementation("com.google.firebase:firebase-database-ktx")
+    implementation("com.google.firebase:firebase-analytics-ktx")
+    implementation("com.google.firebase:firebase-auth-ktx")
+    implementation("com.google.firebase:firebase-messaging-ktx")
+
+    // Google Sign-In dependencies
+    implementation("com.google.android.gms:play-services-auth:21.3.0")
 
     implementation(libs.androidx.compose.material.icons.extended)
 
