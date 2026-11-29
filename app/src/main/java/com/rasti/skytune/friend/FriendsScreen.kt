@@ -5,6 +5,8 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
 import com.rasti.skytune.ui.components.PixelAvatar
+import com.rasti.skytune.ui.components.PixelIconButtonWithBadge
+import com.rasti.skytune.ui.components.PixelGlyph
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -90,13 +92,16 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rasti.skytune.ui.components.PixelColors
 import com.rasti.skytune.ui.components.PixelThemeProvider
 import kotlin.math.floor
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
+import com.rasti.skytune.R
 import kotlin.math.roundToInt
 
-enum class SkyTab(val label: String) {
-    BERANDA("Beranda"),
-    CARI("Cari"),
-    KOTAK("Kotak"),
-    TEMAN("Teman"),
+enum class SkyTab(@StringRes val labelRes: Int) {
+    BERANDA(R.string.tab_beranda),
+    CARI(R.string.tab_cari),
+    KOTAK(R.string.tab_kotak),
+    TEMAN(R.string.tab_teman),
 }
 
 @Composable
@@ -105,6 +110,9 @@ fun FriendsRoute(
     modifier: Modifier = Modifier,
     onProfileClick: () -> Unit = {},
     onTabSelected: (SkyTab) -> Unit = {},
+    unreadNotificationsCount: Int = 0,
+    onNotificationClick: () -> Unit = {},
+    onLongClickNotification: (() -> Unit)? = null,
     darkTheme: Boolean = isSystemInDarkTheme(),
     viewModel: FriendsViewModel = viewModel(factory = FriendsViewModel.Factory),
 ) {
@@ -120,11 +128,15 @@ fun FriendsRoute(
     FriendsScreen(
         state = state,
         onInputChange = viewModel::onInputChange,
+        onLookupUser = viewModel::onLookupUser,
+        onSendRequest = viewModel::onSendRequest,
+        onDismissLookup = viewModel::dismissLookup,
         onAddFriend = viewModel::onAddFriend,
         onCopyCode = {
             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-            clipboard?.setPrimaryClip(ClipData.newPlainText("Kode Undangan SkyTune", state.myInviteCode))
-            Toast.makeText(context, "Kode undangan disalin", Toast.LENGTH_SHORT).show()
+            val title = context.getString(R.string.invite_code_label)
+            clipboard?.setPrimaryClip(ClipData.newPlainText(title, state.myInviteCode))
+            Toast.makeText(context, context.getString(R.string.invite_code_copied), Toast.LENGTH_SHORT).show()
         },
         onAccept = viewModel::onAccept,
         onDecline = viewModel::onDecline,
@@ -137,8 +149,12 @@ fun FriendsRoute(
         onConfirmRemove = viewModel::onConfirmRemove,
         onProfileClick = onProfileClick,
         onTabSelected = onTabSelected,
+        unreadNotificationsCount = unreadNotificationsCount,
+        onNotificationClick = onNotificationClick,
+        onLongClickNotification = onLongClickNotification,
         darkTheme = darkTheme,
         modifier = modifier,
+        relationStatusOf = viewModel::relationStatus,
     )
 }
 
@@ -147,6 +163,9 @@ fun FriendsScreen(
     state: FriendsUiState,
     onInputChange: (String) -> Unit,
     onAddFriend: () -> Unit,
+    onLookupUser: () -> Unit = {},
+    onSendRequest: (Friend) -> Unit = {},
+    onDismissLookup: () -> Unit = {},
     onCopyCode: () -> Unit,
     onAccept: (FriendRequest) -> Unit,
     onDecline: (FriendRequest) -> Unit,
@@ -160,7 +179,11 @@ fun FriendsScreen(
     onTogglePlaySong: (SharedSong) -> Unit = {},
     onProfileClick: () -> Unit = {},
     onTabSelected: (SkyTab) -> Unit = {},
+    unreadNotificationsCount: Int = 0,
+    onNotificationClick: () -> Unit = {},
+    onLongClickNotification: (() -> Unit)? = null,
     darkTheme: Boolean = isSystemInDarkTheme(),
+    relationStatusOf: (Friend) -> RelationStatus = { RelationStatus.NONE },
 ) {
     PixelThemeProvider(darkTheme = darkTheme) {
         CompositionLocalProvider(LocalFriendPal provides if (darkTheme) DarkFriendPal else LightFriendPal) {
@@ -172,8 +195,11 @@ fun FriendsScreen(
                     .background(p.bg),
             ) {
                 FriendsTopBar(
-                    tag = "Teman",
+                    tag = stringResource(R.string.tag_friends),
                     onProfileClick = onProfileClick,
+                    unreadNotificationsCount = unreadNotificationsCount,
+                    onNotificationClick = onNotificationClick,
+                    onLongClickNotification = onLongClickNotification,
                 )
 
                 LazyColumn(
@@ -198,9 +224,9 @@ fun FriendsScreen(
 
                     if (state.incoming.isNotEmpty()) {
                         item(key = "incoming-header") {
-                            FriendSectionLabel("Undangan Masuk", FriendGlyph.BELL) {
+                            FriendSectionLabel(stringResource(R.string.incoming_invitations), FriendGlyph.BELL) {
                                 CleanBadge(
-                                    text = "${state.incoming.size} BARU",
+                                    text = "${state.incoming.size} ${stringResource(R.string.badge_new)}",
                                     color = PixelColors.Coral,
                                     contentColor = PixelColors.Ink,
                                     rotation = 2f,
@@ -217,9 +243,9 @@ fun FriendsScreen(
                     }
 
                     item(key = "friends-header") {
-                        FriendSectionLabel("Teman Kamu", FriendGlyph.GROUP) {
+                        FriendSectionLabel(stringResource(R.string.your_friends), FriendGlyph.GROUP) {
                             Text(
-                                text = "${state.friends.size} TEMAN",
+                                text = "${state.friends.size} ${stringResource(R.string.stat_friends).uppercase()}",
                                 style = FriendType.labelSm,
                                 color = if (p.dark) PixelColors.Coral else PixelColors.Red,
                             )
@@ -229,8 +255,8 @@ fun FriendsScreen(
                     if (state.friends.isEmpty()) {
                         item(key = "friends-empty") {
                             EmptyFriendsState(
-                                title = "Belum ada teman",
-                                message = "Tambahkan temanmu lewat username atau kode undangan di atas.",
+                                title = stringResource(R.string.no_friends),
+                                message = stringResource(R.string.no_friends_subtitle),
                             )
                         }
                     } else {
@@ -244,9 +270,9 @@ fun FriendsScreen(
 
                     if (state.outgoing.isNotEmpty()) {
                         item(key = "outgoing-header") {
-                            FriendSectionLabel("Menunggu Konfirmasi", FriendGlyph.CLOCK) {
+                            FriendSectionLabel(stringResource(R.string.waiting_confirmation), FriendGlyph.CLOCK) {
                                 Text(
-                                    text = "${state.outgoing.size} UNDANGAN",
+                                    text = "${state.outgoing.size} ${stringResource(R.string.stat_sent).uppercase()}",
                                     style = FriendType.labelSm,
                                     color = p.muted,
                                 )
@@ -284,6 +310,34 @@ fun FriendsScreen(
     }
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+//  Public wrapper — allows HomeScreen (different package) to show the same
+//  FriendDetailDialog without duplicating it.
+// ─────────────────────────────────────────────────────────────────────────────
+@Composable
+fun FriendDetailDialogFromHome(
+    detail: FriendDetailState,
+    darkTheme: Boolean = androidx.compose.foundation.isSystemInDarkTheme(),
+    onDismiss: () -> Unit,
+    onSendToFriend: (Friend) -> Unit,
+    onTogglePlaySong: (SharedSong) -> Unit,
+    onRequestRemove: () -> Unit,
+    onConfirmRemove: () -> Unit,
+) {
+    PixelThemeProvider(darkTheme = darkTheme) {
+        CompositionLocalProvider(LocalFriendPal provides if (darkTheme) DarkFriendPal else LightFriendPal) {
+            FriendDetailDialog(
+                detail           = detail,
+                onDismiss        = onDismiss,
+                onSend           = { onSendToFriend(detail.friend) },
+                onTogglePlaySong = onTogglePlaySong,
+                onRequestRemove  = onRequestRemove,
+                onConfirmRemove  = onConfirmRemove,
+            )
+        }
+    }
+}
+
 // =====================================================================
 //  BAGIAN HALAMAN TEMAN
 // =====================================================================
@@ -306,11 +360,11 @@ private fun AddFriendCard(
         Row(verticalAlignment = Alignment.CenterVertically) {
             FriendPxIcon(FriendGlyph.PLUS, tint = PixelColors.Ink, iconSize = 18.dp)
             Spacer(Modifier.width(8.dp))
-            Text("Tambah Teman", style = FriendType.head, color = PixelColors.Ink)
+            Text(stringResource(R.string.add_friend), style = FriendType.head, color = PixelColors.Ink)
         }
         Spacer(Modifier.height(4.dp))
         Text(
-            text = "Masukkan username atau kode undangan temanmu.",
+            text = stringResource(R.string.add_friend_hint),
             style = FriendType.bodySm,
             color = PixelColors.Ink.copy(alpha = 0.85f),
         )
@@ -324,7 +378,7 @@ private fun AddFriendCard(
             FriendSearchField(
                 value = input,
                 onValueChange = onInputChange,
-                placeholder = "@username atau SKY-XXXX",
+                placeholder = stringResource(R.string.add_friend_placeholder),
                 modifier = Modifier.weight(1f),
                 onDone = {
                     focus.clearFocus()
@@ -342,7 +396,7 @@ private fun AddFriendCard(
             ) {
                 FriendBtnContent(
                     glyph = if (isAdding) null else FriendGlyph.PLUS,
-                    text = if (isAdding) "..." else "TAMBAH",
+                    text = if (isAdding) "..." else stringResource(R.string.btn_add),
                     tint = PixelColors.Ink,
                 )
             }
@@ -372,7 +426,7 @@ private fun AddFriendCard(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Column(Modifier.weight(1f)) {
-                Text("KODE UNDANGANMU", style = FriendType.labelSm, color = PixelColors.Ink.copy(alpha = 0.7f))
+                Text(stringResource(R.string.your_invite_code), style = FriendType.labelSm, color = PixelColors.Ink.copy(alpha = 0.7f))
                 Spacer(Modifier.height(2.dp))
                 Text(myInviteCode, style = FriendType.head, color = PixelColors.Ink)
                 Text("@$myUsername", style = FriendType.bodySm, color = PixelColors.Ink.copy(alpha = 0.8f))
@@ -382,7 +436,7 @@ private fun AddFriendCard(
                 modifier = Modifier.width(108.dp),
                 color = p.card,
             ) {
-                FriendBtnContent(FriendGlyph.COPY, "SALIN", p.ink)
+                FriendBtnContent(FriendGlyph.COPY, stringResource(R.string.btn_copy), p.ink)
             }
         }
     }
@@ -410,7 +464,7 @@ private fun IncomingRequestCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text("@${request.user.username}", style = FriendType.bodySm, color = PixelColors.Ink.copy(alpha = 0.8f))
-                Text("ingin berteman denganmu", style = FriendType.bodySm, color = PixelColors.Ink)
+                Text(stringResource(R.string.wants_to_be_friends), style = FriendType.bodySm, color = PixelColors.Ink)
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -419,10 +473,10 @@ private fun IncomingRequestCard(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             FriendActionButton(onClick = onAccept, modifier = Modifier.weight(1f), color = PixelColors.Mint) {
-                FriendBtnContent(FriendGlyph.CHECK, "TERIMA", PixelColors.Ink)
+                FriendBtnContent(FriendGlyph.CHECK, stringResource(R.string.accept).uppercase(), PixelColors.Ink)
             }
             FriendActionButton(onClick = onDecline, modifier = Modifier.weight(1f), color = PixelColors.PeachSoft) {
-                FriendBtnContent(FriendGlyph.CLOSE, "TOLAK", PixelColors.Ink)
+                FriendBtnContent(FriendGlyph.CLOSE, stringResource(R.string.decline).uppercase(), PixelColors.Ink)
             }
         }
     }
@@ -453,9 +507,9 @@ private fun FriendCard(item: FriendItem, onClick: () -> Unit) {
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = if (item.sharedCount == 0) {
-                        "Belum ada lagu dibagikan"
+                        stringResource(R.string.no_songs_shared)
                     } else {
-                        "${item.sharedCount} lagu dibagikan"
+                        "${item.sharedCount} ${stringResource(R.string.shared_songs)}"
                     },
                     style = FriendType.labelSm,
                     color = p.muted,
@@ -463,7 +517,7 @@ private fun FriendCard(item: FriendItem, onClick: () -> Unit) {
             }
             Spacer(Modifier.width(8.dp))
             CleanBadge(
-                text = "LIHAT",
+                text = stringResource(R.string.btn_view).uppercase(),
                 color = PixelColors.Lavender,
                 contentColor = PixelColors.LavenderInk,
                 rotation = -1.5f,
@@ -490,11 +544,11 @@ private fun OutgoingRequestCard(request: FriendRequest, onCancel: () -> Unit) {
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text("@${request.user.username} · menunggu", style = FriendType.bodySm, color = p.muted)
+                Text("@${request.user.username}", style = FriendType.bodySm, color = p.muted)
             }
             Spacer(Modifier.width(8.dp))
             FriendActionButton(onClick = onCancel, modifier = Modifier.width(96.dp), color = PixelColors.PeachSoft) {
-                FriendBtnContent(null, "BATAL", PixelColors.Ink)
+                FriendBtnContent(null, stringResource(R.string.btn_cancel).uppercase(), PixelColors.Ink)
             }
         }
     }
@@ -517,7 +571,7 @@ private fun EmptyFriendsState(title: String, message: String) {
 }
 
 @Composable
-private fun FriendDetailDialog(
+internal fun FriendDetailDialog(
     detail: FriendDetailState,
     onDismiss: () -> Unit,
     onSend: () -> Unit,
@@ -550,13 +604,13 @@ private fun FriendDetailDialog(
                     )
                     Text("@${detail.friend.username}", style = FriendType.bodySm, color = p.muted)
                 }
-                FriendIconBtn(FriendGlyph.CLOSE, "Tutup", onDismiss)
+                FriendIconBtn(FriendGlyph.CLOSE, stringResource(R.string.close), onDismiss)
             }
 
             Spacer(Modifier.height(12.dp))
-            FriendSectionLabel("Lagu yang dibagikan", FriendGlyph.NOTE) {
+            FriendSectionLabel(stringResource(R.string.shared_songs), FriendGlyph.NOTE) {
                 Text(
-                    text = "${detail.history.size} LAGU",
+                    text = "${detail.history.size} SONGS",
                     style = FriendType.labelSm,
                     color = if (p.dark) PixelColors.Coral else PixelColors.Red,
                 )
@@ -564,9 +618,9 @@ private fun FriendDetailDialog(
             Spacer(Modifier.height(6.dp))
 
             when {
-                detail.isLoading -> Text("Memuat...", style = FriendType.body, color = p.muted)
+                detail.isLoading -> Text("...", style = FriendType.body, color = p.muted)
                 detail.history.isEmpty() -> Text(
-                    text = "Belum ada lagu yang dibagikan. Kirim lagu pertamamu!",
+                    text = stringResource(R.string.no_songs_shared),
                     style = FriendType.body,
                     color = p.muted,
                 )
@@ -587,15 +641,15 @@ private fun FriendDetailDialog(
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FriendActionButton(onClick = onSend, modifier = Modifier.weight(1f), color = PixelColors.Peach) {
-                    FriendBtnContent(FriendGlyph.SEND, "KIRIM LAGU", PixelColors.Ink)
+                    FriendBtnContent(FriendGlyph.SEND, stringResource(R.string.send_song), PixelColors.Ink)
                 }
                 if (detail.confirmRemove) {
                     FriendActionButton(onClick = onConfirmRemove, modifier = Modifier.weight(1f), color = PixelColors.Coral) {
-                        FriendBtnContent(FriendGlyph.CHECK, "YAKIN, HAPUS", PixelColors.Ink)
+                        FriendBtnContent(FriendGlyph.CHECK, stringResource(R.string.btn_confirm).uppercase(), PixelColors.Ink)
                     }
                 } else {
                     FriendActionButton(onClick = onRequestRemove, modifier = Modifier.weight(1f), color = p.card) {
-                        FriendBtnContent(null, "HAPUS TEMAN", p.ink)
+                        FriendBtnContent(null, stringResource(R.string.remove_friend).uppercase(), p.ink)
                     }
                 }
             }
@@ -676,7 +730,13 @@ private fun SharedSongRow(
 // =====================================================================
 
 @Composable
-private fun FriendsTopBar(tag: String, onProfileClick: () -> Unit) {
+private fun FriendsTopBar(
+    tag: String,
+    onProfileClick: () -> Unit,
+    unreadNotificationsCount: Int = 0,
+    onNotificationClick: () -> Unit = {},
+    onLongClickNotification: (() -> Unit)? = null,
+) {
     val p = LocalFriendPal.current
     Column(
         modifier = Modifier
@@ -715,7 +775,13 @@ private fun FriendsTopBar(tag: String, onProfileClick: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                FriendIconBtn(FriendGlyph.BELL, "Notifikasi", onClick = {})
+                PixelIconButtonWithBadge(
+                    glyph = PixelGlyph.BELL,
+                    description = "Notifikasi",
+                    badgeCount = unreadNotificationsCount,
+                    onClick = onNotificationClick,
+                    onLongClick = onLongClickNotification
+                )
                 FriendIconBtn(FriendGlyph.PERSON, "Profil dan pengaturan", onClick = onProfileClick)
             }
         }
@@ -772,6 +838,7 @@ private fun FriendsBottomTabItem(tab: SkyTab, isSelected: Boolean, onClick: () -
         SkyTab.KOTAK -> FriendGlyph.MAIL
         SkyTab.TEMAN -> FriendGlyph.GROUP
     }
+    val label = stringResource(tab.labelRes)
     Column(
         modifier = Modifier
             .offset(y = if (isSelected) (-3).dp else 0.dp)
@@ -787,14 +854,14 @@ private fun FriendsBottomTabItem(tab: SkyTab, isSelected: Boolean, onClick: () -
                     Modifier
                 },
             )
-            .clickable(role = Role.Tab, onClickLabel = tab.label, onClick = onClick),
+            .clickable(role = Role.Tab, onClickLabel = label, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         val tint = if (isSelected) PixelColors.Ink else p.muted
         FriendPxIcon(glyph, tint = tint, iconSize = 22.dp)
         Spacer(Modifier.height(2.dp))
-        Text(tab.label, style = FriendType.labelSm, color = tint, maxLines = 1, softWrap = false)
+        Text(label, style = FriendType.labelSm, color = tint, maxLines = 1, softWrap = false)
     }
 }
 

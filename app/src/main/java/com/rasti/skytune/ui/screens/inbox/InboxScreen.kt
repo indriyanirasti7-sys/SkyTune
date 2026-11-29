@@ -20,9 +20,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.rasti.skytune.R
 import com.rasti.skytune.data.model.SongCard
 import com.rasti.skytune.ui.components.LocalPixelPalette
 import com.rasti.skytune.ui.components.PixelCard
@@ -41,11 +43,15 @@ fun InboxScreen(
     onNavigateToCari: () -> Unit = {},
     onNavigateToTeman: () -> Unit = {},
     onProfileClick: () -> Unit = {},
+    unreadNotificationsCount: Int = 0,
+    onNotificationClick: () -> Unit = {},
+    onLongClickNotification: (() -> Unit)? = null,
     darkTheme: Boolean = isSystemInDarkTheme(),
 ) {
     val viewModel: InboxViewModel = viewModel()
     val inboxItems by viewModel.inboxItems.collectAsState()
     val unreadCount = inboxItems.count { it.isUnread }
+    val newBadgeText = stringResource(R.string.badge_new)
 
     PixelThemeProvider(darkTheme = darkTheme) {
         val p = LocalPixelPalette.current
@@ -55,8 +61,11 @@ fun InboxScreen(
                 .background(p.bg)
         ) {
             PixelTopBar(
-                tag = "KOTAK",
+                tag = stringResource(R.string.tag_inbox),
                 onProfileClick = onProfileClick,
+                unreadNotificationsCount = unreadNotificationsCount,
+                onNotificationClick = onNotificationClick,
+                onLongClickNotification = onLongClickNotification,
             )
 
             LazyColumn(
@@ -75,13 +84,13 @@ fun InboxScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Kotak Masuk",
+                                    text = stringResource(R.string.inbox_title),
                                     style = PixelType.head,
                                     color = p.ink,
                                 )
                                 Spacer(Modifier.height(2.dp))
                                 Text(
-                                    text = "Lagu-lagu dari sirkel terdekatmu",
+                                    text = stringResource(R.string.inbox_subtitle),
                                     style = PixelType.bodySm,
                                     color = p.muted,
                                 )
@@ -89,7 +98,7 @@ fun InboxScreen(
                             if (unreadCount > 0) {
                                 Spacer(Modifier.width(8.dp))
                                 PixelTag(
-                                    text = "$unreadCount BARU",
+                                    text = "$unreadCount $newBadgeText",
                                     color = PixelColors.Coral,
                                     contentColor = PixelColors.Ink,
                                     rotation = 2.5f,
@@ -106,6 +115,7 @@ fun InboxScreen(
                     InboxPixelCard(
                         card = card,
                         onClick = { viewModel.markAsRead(card.id) },
+                        newBadgeText = newBadgeText,
                     )
                 }
             }
@@ -130,6 +140,7 @@ fun InboxScreen(
 fun InboxPixelCard(
     card: SongCard,
     onClick: () -> Unit,
+    newBadgeText: String,
 ) {
     val p = LocalPixelPalette.current
     PixelCard(
@@ -164,7 +175,7 @@ fun InboxPixelCard(
                     if (card.isUnread) {
                         Spacer(Modifier.width(8.dp))
                         PixelTag(
-                            text = "BARU",
+                            text = newBadgeText,
                             color = PixelColors.Coral,
                             contentColor = PixelColors.Ink,
                             rotation = -4f,
@@ -191,7 +202,7 @@ fun InboxPixelCard(
                 )
             }
 
-            Spacer(Modifier.width(8.dp))
+Spacer(Modifier.width(8.dp))
 
             Text(
                 text = card.timeAgo,

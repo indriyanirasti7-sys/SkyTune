@@ -34,6 +34,17 @@ data class FriendDetailState(
     val playingSongId: String? = null,
 )
 
+/** Result of searching for a user by username before sending a request. */
+sealed interface UserLookupResult {
+    object Idle : UserLookupResult
+    object Loading : UserLookupResult
+    data class Found(val friend: Friend) : UserLookupResult
+    data class NotFound(val reason: String) : UserLookupResult
+}
+
+/** Relationship status between the current user and a looked-up user. */
+enum class RelationStatus { NONE, ALREADY_FRIENDS, REQUEST_SENT, IS_SELF }
+
 data class FriendsUiState(
     val myUsername: String = "",
     val myInviteCode: String = "",
@@ -44,6 +55,9 @@ data class FriendsUiState(
     val inputMessage: InputMessage? = null,
     val isAdding: Boolean = false,
     val detail: FriendDetailState? = null,
+    // User lookup flow
+    val lookupResult: UserLookupResult = UserLookupResult.Idle,
+    val sendingRequest: Boolean = false,
 )
 
 class FriendsViewModel(
@@ -71,20 +85,100 @@ class FriendsViewModel(
                 repository.friends,
                 repository.incomingRequests,
                 repository.outgoingRequests,
-            ) { friends, incoming, outgoing -> Triple(friends, incoming, outgoing) }
-                .collect { (friends, incoming, outgoing) ->
-                    val items = friends.map { friend ->
-                        FriendItem(friend, repository.sharedHistory(friend.id).size)
-                    }
-                    _state.update {
-                        it.copy(friends = items, incoming = incoming, outgoing = outgoing)
-                    }
+                repository.historyMap,
+            ) { friends, incoming, outgoing, history ->
+                val items = friends.map { friend ->
+                    FriendItem(friend, history[friend.id]?.size ?: 0)
                 }
+                _state.update { state ->
+                    val updatedDetail = state.detail?.let { d ->
+                        d.copy(history = history[d.friend.id] ?: emptyList())
+                    }
+                    state.copy(
+                        friends = items,
+                        incoming = incoming,
+                        outgoing = outgoing,
+                        detail = updatedDetail ?: state.detail,
+                    )
+                }
+            }.collect {}
         }
     }
 
     fun onInputChange(value: String) {
-        _state.update { it.copy(input = value, inputMessage = null) }
+        _state.update { it.copy(input = value, inputMessage = null, lookupResult = UserLookupResult.Idle) }
+    }
+
+    /** Preview a user card without sending the request yet. */
+    fun onLookupUser() {
+        val current = _state.value
+        val key = current.input.trim().removePrefix("@").lowercase()
+        if (key.isBlank()) {
+            _state.update { it.copy(lookupResult = UserLookupResult.Idle) }
+            return
+        }
+        _state.update { it.copy(lookupResult = UserLookupResult.Loading) }
+        viewModelScope.launch {
+            // Reuse sendRequest for validation, but we only "lookup" here
+            val result = repository.lookupUser(key)
+            result.fold(
+                onSuccess = { friend ->
+                    _state.update { it.copy(lookupResult = UserLookupResult.Found(friend)) }
+                },
+                onFailure = { error ->
+                    _state.update { it.copy(lookupResult = UserLookupResult.NotFound(error.message ?: "User not found.")) }
+                },
+            )
+        }
+    }
+
+    /** Determine relationship status of a found user. */
+    fun relationStatus(friend: Friend): RelationStatus {
+        val s = _state.value
+        return when {
+            friend.username.lowercase() == s.myUsername.lowercase() -> RelationStatus.IS_SELF
+            s.friends.any { it.friend.id == friend.id } -> RelationStatus.ALREADY_FRIENDS
+            s.outgoing.any { it.user.id == friend.id } -> RelationStatus.REQUEST_SENT
+            else -> RelationStatus.NONE
+        }
+    }
+
+    /** Send the actual friend request after lookup confirmed user exists. */
+    fun onSendRequest(friend: Friend) {
+        if (_state.value.sendingRequest) return
+        _state.update { it.copy(sendingRequest = true) }
+        viewModelScope.launch {
+            repository.sendRequest(friend.username).fold(
+                onSuccess = {
+                    _state.update {
+                        it.copy(
+                            sendingRequest = false,
+                            input = "",
+                            lookupResult = UserLookupResult.Idle,
+                            inputMessage = InputMessage(
+                                "Friend request sent to @${friend.username}.",
+                                isError = false,
+                            ),
+                        )
+                    }
+                },
+                onFailure = { error ->
+                    _state.update {
+                        it.copy(
+                            sendingRequest = false,
+                            inputMessage = InputMessage(
+                                error.message ?: "Failed to send request.",
+                                isError = true,
+                            ),
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    fun dismissLookup() {
+        _state.update { it.copy(lookupResult = UserLookupResult.Idle, input = "") }
     }
 
     fun onAddFriend() {
@@ -99,7 +193,7 @@ class FriendsViewModel(
                             isAdding = false,
                             input = "",
                             inputMessage = InputMessage(
-                                "Undangan terkirim ke @${friend.username}. Tunggu dia menerima ya.",
+                                "Friend request sent to @${friend.username}.",
                                 isError = false,
                             ),
                         )
@@ -110,7 +204,7 @@ class FriendsViewModel(
                         it.copy(
                             isAdding = false,
                             inputMessage = InputMessage(
-                                error.message ?: "Gagal mengirim undangan.",
+                                error.message ?: "Failed to send request.",
                                 isError = true,
                             ),
                         )
@@ -249,7 +343,7 @@ class FriendsViewModel(
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
-            initializer { FriendsViewModel(InMemoryFriendRepository.shared) }
+            initializer { FriendsViewModel(PersistentFriendRepository.shared) }
         }
     }
 }

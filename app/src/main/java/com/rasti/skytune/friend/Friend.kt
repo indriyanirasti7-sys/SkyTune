@@ -1,6 +1,8 @@
 package com.rasti.skytune.friend
 
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class Friend(
     val id: String,
     val username: String,
@@ -9,12 +11,14 @@ data class Friend(
 )
 
 /** Undangan pertemanan. [user] adalah orang di seberang (pengirim atau penerima). */
+@Serializable
 data class FriendRequest(
     val id: String,
     val user: Friend,
 )
 
 /** Satu lagu yang pernah dibagikan antara kamu dan seorang teman. */
+@Serializable
 data class SharedSong(
     val id: String,
     val title: String,
